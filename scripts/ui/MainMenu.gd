@@ -288,8 +288,18 @@ func _style_menu_theme(dark: bool) -> void:
 	var muted_font: Color = Color(0.75, 0.75, 0.85, 1) if dark else Color(0.50, 0.50, 0.60, 1)
 	var toggle_font: Color = Color(0.70, 0.70, 0.82, 1) if dark else Color(0.40, 0.40, 0.52, 1)
 
+	var primary_btn_style := _make_menu_style(
+		Color(0.82, 0.22, 0.35, 1) if dark else Color(0.82, 0.24, 0.35, 1),
+		Color(1.0, 0.45, 0.55, 1),
+		10
+	)
+	var primary_hover_style := _make_menu_style(
+		Color(0.91, 0.27, 0.38, 1) if dark else Color(0.90, 0.30, 0.42, 1),
+		Color(1.0, 0.65, 0.75, 1),
+		10
+	)
+
 	for b in [
-		%StartButton,
 		%ContinueButton,
 		%SettingsButton,
 		%QuitButton,
@@ -302,6 +312,12 @@ func _style_menu_theme(dark: bool) -> void:
 		b.add_theme_stylebox_override("pressed", btn_style)
 		b.add_theme_color_override("font_color", btn_font)
 		b.add_theme_color_override("font_hover_color", btn_hover)
+
+	%StartButton.add_theme_stylebox_override("normal", primary_btn_style)
+	%StartButton.add_theme_stylebox_override("hover", primary_hover_style)
+	%StartButton.add_theme_stylebox_override("pressed", primary_hover_style)
+	%StartButton.add_theme_color_override("font_color", Color(1, 1, 1, 1))
+	%StartButton.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
 
 	%CloseSettingsButton.add_theme_stylebox_override("normal", btn_style)
 	%CloseSettingsButton.add_theme_stylebox_override("hover", btn_style)

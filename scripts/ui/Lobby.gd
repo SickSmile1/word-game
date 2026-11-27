@@ -32,8 +32,8 @@ func _on_create_pressed() -> void:
 	join_button.disabled = true
 	room_panel.visible = true
 	code_input.visible = false
-	room_label.text = "Waiting for opponent…"
-	status_label.text = ""
+	room_label.text = "Creating room…"
+	status_label.text = "Connecting to server…"
 	Net.start_host("")
 
 
@@ -42,23 +42,27 @@ func _on_join_pressed() -> void:
 	join_button.disabled = true
 	room_panel.visible = true
 	code_input.visible = true
+	code_input.text = ""
+	code_input.editable = true
 	code_input.grab_focus()
+	room_label.text = "ENTER ROOM CODE"
 	status_label.text = ""
 
 
 func _on_code_submitted() -> void:
 	var code := code_input.text.strip_edges()
 	if code.is_empty():
-		status_label.text = "Enter a room code"
+		status_label.text = "Enter a 6-digit room code"
 		return
-	code_input.editable = false
-	status_label.text = "Joining…"
+	code_input.visible = false
+	room_label.text = "ROOM: " + code
+	status_label.text = "Connecting to host…"
 	Net.start_guest(code)
 
 
 func _on_host_connected(code: String, _slot: int) -> void:
 	room_label.text = code
-	status_label.text = "Waiting for opponent…"
+	status_label.text = "Share this code with your opponent"
 
 
 func _on_session_started(_host: bool) -> void:
@@ -74,10 +78,17 @@ func _on_net_error(reason: String) -> void:
 	create_button.disabled = false
 	join_button.disabled = false
 	code_input.editable = true
+	code_input.visible = true
+	if room_label.text.begins_with("ROOM:"):
+		room_label.text = "ENTER ROOM CODE"
 
 
 func _on_back_pressed() -> void:
 	Net.teardown()
+	room_panel.visible = false
+	create_button.disabled = false
+	join_button.disabled = false
+	status_label.text = ""
 	get_tree().change_scene_to_file("res://scenes/main_menu/MainMenu.tscn")
 
 

@@ -84,7 +84,8 @@ func _apply_cell_metrics(s: float):
 
 			var bonus_label: Label = _cell_bonus_label[r][c]
 			bonus_label.size = Vector2(_cell_size, _cell_size)
-			bonus_label.add_theme_font_size_override("font_size", _cell_size * 0.22)
+			var font_sz: float = _cell_size * 0.35 if (r == 7 and c == 7) else _cell_size * 0.22
+			bonus_label.add_theme_font_size_override("font_size", font_sz)
 
 	if _board_ref != null:
 		display(_board_ref, _last_preview, _last_preview_valid)
@@ -109,11 +110,11 @@ func apply_theme(dark: bool):
 		_grid_color = Color(0.06, 0.06, 0.14, 1)
 	else:
 		_bonus_colors = {
-			Board.BONUS_NONE: Color(0.88, 0.82, 0.68, 1),
-			Board.BONUS_DL: Color(0.46, 0.84, 0.92, 1),
-			Board.BONUS_TL: Color(0.32, 0.66, 0.94, 1),
-			Board.BONUS_DW: Color(0.94, 0.46, 0.50, 1),
-			Board.BONUS_TW: Color(0.88, 0.22, 0.26, 1),
+			Board.BONUS_NONE: Color(0.86, 0.80, 0.68, 1),
+			Board.BONUS_DL: Color(0.36, 0.72, 0.84, 1),
+			Board.BONUS_TL: Color(0.24, 0.54, 0.88, 1),
+			Board.BONUS_DW: Color(0.88, 0.38, 0.44, 1),
+			Board.BONUS_TW: Color(0.82, 0.18, 0.22, 1),
 		}
 		_tile_color = Color(0.99, 0.97, 0.90, 1)
 		_preview_color = Color(0.97, 0.94, 0.78, 1)
@@ -309,6 +310,11 @@ func get_cell_center(row: int, col: int) -> Vector2:
 
 
 func _show_bonus_label(row: int, col: int):
+	if row == 7 and col == 7:
+		_cell_bonus_label[row][col].text = "★"
+		_cell_bonus_label[row][col].visible = true
+		return
+
 	var bonus = _bonus_board.get_bonus(row, col)
 	var label_text := ""
 

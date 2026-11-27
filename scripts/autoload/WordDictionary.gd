@@ -71,7 +71,7 @@ func _load_chunked() -> void:
 
 	while idx < total:
 		var start := Time.get_ticks_msec()
-		var end_idx := min(idx + 5000, total)
+		var end_idx: int = mini(idx + 5000, total)
 		for i in range(idx, end_idx):
 			var word := lines[i].strip_edges().to_upper()
 			if word.length() >= 2:

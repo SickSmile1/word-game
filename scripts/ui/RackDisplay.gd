@@ -24,15 +24,19 @@ var _slot_bg: Array[ColorRect]
 var _slot_letter: Array[Label]
 var _slot_value: Array[Label]
 var _slot_border: Array[Panel]
+var _spacers: Array[Control] = []
 var _selected_index: int = -1
 var _placed_indices: Array[int] = []
 var _exchange_indices: Array[int] = []
 var _exchange_mode: bool = false
 var _tile_count: int = 7
 var _last_tiles: String = ""
+var _current_slot_size: float = SLOT_SIZE
+var _current_slot_gap: float = SLOT_GAP
 
 
 func _ready():
+	add_theme_constant_override("separation", 0)
 	apply_theme(Settings.dark_mode)
 	Settings.theme_changed.connect(apply_theme)
 	_build_slots()
@@ -131,6 +135,43 @@ func _build_slots():
 			var spacer = Control.new()
 			spacer.custom_minimum_size = Vector2(SLOT_GAP, 1)
 			add_child(spacer)
+			_spacers.append(spacer)
+
+
+func set_slot_metrics(slot_size: float, slot_gap: float) -> void:
+	_current_slot_size = slot_size
+	_current_slot_gap = slot_gap
+	add_theme_constant_override("separation", 0)
+
+	for i in range(_slots.size()):
+		var slot = _slots[i]
+		slot.custom_minimum_size = Vector2(slot_size, slot_size)
+		slot.size = Vector2(slot_size, slot_size)
+
+		if i < _slot_bg.size():
+			_slot_bg[i].size = Vector2(slot_size, slot_size)
+
+		if i < _slot_letter.size():
+			_slot_letter[i].size = Vector2(slot_size, slot_size)
+			_slot_letter[i].add_theme_font_size_override(
+				"font_size", maxi(14, int(slot_size * 0.42))
+			)
+
+		if i < _slot_value.size():
+			_slot_value[i].position = Vector2(slot_size * 0.55, slot_size * 0.58)
+			_slot_value[i].size = Vector2(slot_size * 0.42, slot_size * 0.38)
+			_slot_value[i].add_theme_font_size_override(
+				"font_size", maxi(8, int(slot_size * 0.18))
+			)
+
+		if i < _slot_border.size():
+			_slot_border[i].size = Vector2(slot_size, slot_size)
+
+	for spacer in _spacers:
+		spacer.custom_minimum_size = Vector2(slot_gap, 1)
+		spacer.size = Vector2(slot_gap, 1)
+
+	custom_minimum_size = Vector2(7 * slot_size + 6 * slot_gap, slot_size)
 
 
 func display(tiles: String, selected_index: int = -1, placed_indices: Array[int] = []):
@@ -198,17 +239,17 @@ func _make_drag_data(at_position: Vector2, index: int) -> Variant:
 
 func _make_drag_preview(letter: String) -> Control:
 	var root := Control.new()
-	root.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
+	root.custom_minimum_size = Vector2(_current_slot_size, _current_slot_size)
 	var bg := ColorRect.new()
 	bg.color = _tile_color
-	bg.size = Vector2(SLOT_SIZE, SLOT_SIZE)
+	bg.size = Vector2(_current_slot_size, _current_slot_size)
 	root.add_child(bg)
 	var lbl := Label.new()
 	lbl.text = letter
-	lbl.size = Vector2(SLOT_SIZE, SLOT_SIZE)
+	lbl.size = Vector2(_current_slot_size, _current_slot_size)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 32)
+	lbl.add_theme_font_size_override("font_size", maxi(14, int(_current_slot_size * 0.42)))
 	lbl.add_theme_color_override("font_color", _letter_color)
 	root.add_child(lbl)
 	return root

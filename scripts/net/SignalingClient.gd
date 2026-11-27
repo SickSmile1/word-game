@@ -42,6 +42,12 @@ func start_guest(room: String) -> void:
 func _connect() -> void:
 	print("[Net] Connecting SignalingClient to ", Config.get_url())
 	_pc = WebRTCPeerConnection.new()
+	if not ("connection_state_changed" in _pc):
+		push_warning("[Net] WebRTC extension not supported on this platform.")
+		_pc = null
+		host_error.emit("Online multiplayer is supported in Web export (or requires WebRTC GDExtension on desktop).")
+		return
+
 	_pc.initialize(ICE_SERVERS)
 	_pc.session_description_created.connect(_on_session_created)
 	_pc.ice_candidate_created.connect(_on_ice_candidate)

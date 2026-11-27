@@ -48,6 +48,7 @@ var _online: GameOnline
 @onready var board_display = %BoardDisplay
 @onready var rack_display = %RackDisplay
 @onready var player_score_label: Label = %PlayerScore
+@onready var bag_count_label: Label = %BagCount
 @onready var ai_score_label: Label = %AIScore
 @onready var status_label: Label = %StatusLabel
 @onready var submit_button: Button = %SubmitButton
@@ -151,14 +152,22 @@ func _layout_portrait(vp: Vector2):
 	var m := 6.0
 	var hud_h := 44.0
 	var status_h := 30.0
-	var rack_h := 80.0
 	var btn_h: float = BUTTON_HEIGHT
-	var gap := 3.0
+	var gap := 4.0
 
-	var avail_w := vp.x - 2.0 * m
-	var fixed_h := hud_h + status_h + btn_h + rack_h + 5.0 * gap
-	var board_size: float = min(avail_w, vp.y - fixed_h)
-	var y: float = max(gap, (vp.y - fixed_h - board_size) / 2.0)
+	var avail_w: float = vp.x - 2.0 * m
+	var rack_gap: float = 6.0
+	var rack_slot_size: float = clampf(floorf((avail_w - 6.0 * rack_gap) / 7.0), 40.0, 80.0)
+	var rack_h: float = rack_slot_size + 6.0
+	rack_display.set_slot_metrics(rack_slot_size, rack_gap)
+
+	submit_button.add_theme_font_size_override("font_size", 22)
+	pass_button.add_theme_font_size_override("font_size", 22)
+	exchange_button.add_theme_font_size_override("font_size", 22)
+
+	var fixed_h: float = hud_h + status_h + btn_h + rack_h + 5.0 * gap
+	var board_size: float = floorf(minf(avail_w, vp.y - fixed_h))
+	var y: float = maxf(gap, floorf((vp.y - fixed_h - board_size) / 2.0))
 
 	_set_rect(top_hud, m, y, avail_w, hud_h)
 	y += hud_h + gap
@@ -166,7 +175,7 @@ func _layout_portrait(vp: Vector2):
 	_set_rect(status_label, m, y, avail_w, status_h)
 	y += status_h + gap
 
-	_set_board((vp.x - board_size) / 2.0, y, board_size)
+	_set_board(floorf((vp.x - board_size) / 2.0), y, board_size)
 	y += board_size + gap
 
 	_set_rect(action_buttons, m, y, avail_w, btn_h)
@@ -176,25 +185,36 @@ func _layout_portrait(vp: Vector2):
 
 
 func _layout_landscape(vp: Vector2):
-	var m := 6.0
-	var min_panel := 260.0
-	var board_size: float = vp.y - 2.0 * m
-	board_size = min(board_size, vp.x - min_panel - 3.0 * m)
+	var m := 8.0
+	var min_panel: float = maxf(360.0, vp.x * 0.32)
+	var max_board_w: float = vp.x - min_panel - 3.0 * m
+	var max_board_h: float = vp.y - 2.0 * m
+	var board_size: float = floorf(minf(max_board_w, max_board_h))
 
-	var bx := m
-	var by := (vp.y - board_size) / 2.0
+	var bx: float = m
+	var by: float = floorf((vp.y - board_size) / 2.0)
 	_set_board(bx, by, board_size)
 
-	var px := bx + board_size + m
-	var pw := vp.x - px - m
+	var px: float = bx + board_size + 16.0
+	var pw: float = vp.x - px - m
 	var hud_h := 44.0
 	var status_h := 30.0
-	var rack_h := 80.0
 	var btn_h: float = BUTTON_HEIGHT
-	var gap := 3.0
+	var gap := 8.0
 
-	var panel_h := hud_h + status_h + btn_h + rack_h + 4.0 * gap
-	var y: float = max(m, (vp.y - panel_h) / 2.0)
+	var avail_rack_w: float = pw - 16.0
+	var rack_gap: float = 4.0
+	var rack_slot_size: float = clampf(floorf((avail_rack_w - 6.0 * rack_gap) / 7.0), 36.0, 80.0)
+	var rack_h: float = rack_slot_size + 6.0
+	rack_display.set_slot_metrics(rack_slot_size, rack_gap)
+
+	var btn_font_size: int = 18 if pw < 380.0 else 22
+	submit_button.add_theme_font_size_override("font_size", btn_font_size)
+	pass_button.add_theme_font_size_override("font_size", btn_font_size)
+	exchange_button.add_theme_font_size_override("font_size", btn_font_size)
+
+	var panel_h: float = hud_h + status_h + btn_h + rack_h + 4.0 * gap
+	var y: float = maxf(m, floorf((vp.y - panel_h) / 2.0))
 
 	_set_rect(top_hud, px, y, pw, hud_h)
 	y += hud_h + gap
@@ -541,6 +561,16 @@ func _on_pass():
 	if _state != GameState.HUMAN_TURN or not _my_turn:
 		return
 
+	if not _pending_placements.is_empty():
+		_pending_placements = []
+		_placed_rack_indices = []
+		_selected_rack_index = -1
+		_preview_dirty = true
+		rack_display.clear_selection()
+		_set_status("Tiles recalled to rack")
+		_update_display()
+		return
+
 	if _online_mode:
 		if Net.is_host:
 			_online.host_pass()
@@ -772,17 +802,39 @@ func _update_display():
 	else:
 		ai_score_label.text = "AI: %d" % _ai_score
 
+	if bag_count_label:
+		var count: int = _bag_count if _online_mode else (_bag.remaining() if _bag != null else 0)
+		bag_count_label.text = "Bag: %d" % count
+
 	submit_button.disabled = not (
 		_state == GameState.HUMAN_TURN and _my_turn and not _pending_placements.is_empty()
 	)
 	pass_button.disabled = not (_state == GameState.HUMAN_TURN and _my_turn)
-	exchange_button.disabled = not (_state == GameState.HUMAN_TURN and _my_turn)
+	if not _pending_placements.is_empty():
+		pass_button.text = "RECALL"
+		exchange_button.disabled = true
+	else:
+		pass_button.text = "PASS"
+		exchange_button.disabled = not (_state == GameState.HUMAN_TURN and _my_turn)
 
 	var exchange_count = rack_display.get_exchange_indices().size() if _exchange_mode else 0
 	if _exchange_mode:
 		exchange_button.text = "Confirm (%d)" % exchange_count
 	else:
 		exchange_button.text = "Exchange"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+		if not submit_button.disabled:
+			_on_submit()
+	elif event.keycode == KEY_ESCAPE:
+		if not _pending_placements.is_empty():
+			_on_pass()
+		elif _selected_rack_index >= 0:
+			rack_display.clear_selection()
 
 
 func _get_pending_positions() -> Array:
