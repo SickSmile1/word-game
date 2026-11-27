@@ -3,8 +3,8 @@
 # Python env
 VENV    ?= ../fastapi_env
 PYTHON  ?= $(VENV)/bin/python3
-GDLINT  ?= $(VENV)/bin/gdlint
-GDFORMAT ?= $(VENV)/bin/gdformat
+GDLINT  ?= $(shell command -v gdlint 2>/dev/null || echo $(VENV)/bin/gdlint)
+GDFORMAT ?= $(shell command -v gdformat 2>/dev/null || echo $(VENV)/bin/gdformat)
 
 # Godot executable (override with GODOT=path/to/godot)
 GODOT   ?= /var/lib/flatpak/exports/bin/org.godotengine.Godot
